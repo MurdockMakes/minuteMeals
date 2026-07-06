@@ -1,6 +1,15 @@
+# **What I worked on** 
+    -Set up Reverse Proxy
+    -Wrote a script in Bash to clone the DataBase for e2e Tests 
+    -Wrote ci file for github workflows
+    -Wrote integration and e2e tests
+    -Worked on deployment using docker and docker compose 
+
+
 # **Minute Meals!**
 
     Doordash but for Grab and go on Umass campus 
+
 
 ## Tech Stack
     - **Backend:** FastAPI, Uvicorn
@@ -9,8 +18,9 @@
     - **Containers:** Docker, Docker Compose
     - **Reverse Proxy:** Nginx 
 
+
 ## File Structure 
-    Will add full file structure once everything has settled a bit (likely will just autogenerate it using tree)
+    
 ## Authors
     Team 3 of CS320 @ Umass Amherst Spring 2026: 
     Manager: Dr. Perretta
