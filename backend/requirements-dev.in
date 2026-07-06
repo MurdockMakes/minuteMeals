@@ -1,0 +1,7 @@
+-c requirements.txt
+pytest
+black
+isort
+pycodestyle
+pyright
+httpx

@@ -1,0 +1,12 @@
+{
+  "name": "end2endtest",
+  "private": true,
+  "scripts": {
+    "test": "bash ./run-clone-db",
+    "test:plain": "playwright test",
+    "test:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}
