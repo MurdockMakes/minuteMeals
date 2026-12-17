@@ -8,7 +8,7 @@ A campus food ordering prototype for UMass Amherst. Customers and student delive
 
 I’m Alex Murdock. I worked on deployment, automated testing and code review.
 
-- **Local development.** I configured [Docker Compose](docker-compose.yml) and [Nginx](nginx/dev.conf) so the Vue app and FastAPI service share a browser origin.
+- **Local development.** I configured [Docker Compose](docker-compose.yml) and [Nginx](nginx/dev.conf) to serve the Vue app and proxy API requests to FastAPI.
 - **Test isolation.** I wrote a [Bash runner](end2endTest/run-clone-db) that copies the local PostgreSQL database, points the API at the temporary copy and cleans it up when the run exits. Playwright runs registration and login against its own database.
 - **Continuous integration.** I set up [GitHub Actions](.github/workflows/ci.yml), wrote integration and browser tests, and reviewed teammates’ pull requests. The browser job waits for both the backend checks and frontend linting.
 
@@ -19,10 +19,11 @@ flowchart LR
     Browser --> Nginx
     Nginx -->|Pages| Vue["Vue 3 and Vite"]
     Nginx -->|/api/| API["FastAPI"]
+    Browser -->|Login and registration on port 8000| API
     API --> DB[("PostgreSQL 16")]
 ```
 
-For example, the browser requests `/api/health`. Nginx strips the `/api/` prefix and forwards `/health` to [FastAPI](backend/app/main.py). The [Vue router](frontend/src/main.ts) handles navigation between customer and delivery views.
+Nginx forwards `/api/health` to [FastAPI](backend/app/main.py) as `/health`. The [Vue router](frontend/src/main.ts) handles navigation between customer and delivery views. [Registration](frontend/src/components/Register.vue) and [login](frontend/src/components/Login.vue) call `http://localhost:8000` directly by default, so the development stack exposes that port too.
 
 ## Run locally
 
@@ -43,7 +44,6 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=local_meals
 POSTGRES_DB=myapp
 DATABASE_URL=postgresql+psycopg2://postgres:local_meals@db:5432/myapp
-VITE_API_URL=http://localhost:8000
 ```
 
 ```sh
@@ -66,6 +66,8 @@ If the app is still starting, check `docker compose logs backend db`. Stop the s
 | Browser | Homepage, registration, login and the customer landing page | [Playwright specifications](end2endTest/tests) |
 
 ### Browser tests against a temporary database
+
+GitHub Actions starts an isolated PostgreSQL service named `test_db` using the [test Compose configuration](docker-compose.test.yml). It checks both the API and the home page before running the Chromium tests. The local runner below takes a different approach and creates a temporary copy of the development database.
 
 Use a development checkout with the local database initialized. The runner needs Bash, curl, Docker Compose, Node.js and npm. It temporarily restarts the local app services, so finish any manual testing first.
 
