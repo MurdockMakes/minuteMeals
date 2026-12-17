@@ -1,109 +1,94 @@
-# **What I worked on** 
-    -Set up Reverse Proxy
-    -Wrote a script in Bash to clone the DataBase for e2e Tests 
-    -Wrote ci file for github workflows
-    -Wrote integration and e2e tests
-    -Worked on deployment using docker and docker compose 
+# Minute Meals
 
+A campus food ordering prototype for UMass Amherst. Customers and student deliverers have separate views for browsing food and managing orders. Our eight-person team built it for COMPSCI 320 in spring 2026.
 
-# **Minute Meals!**
+[Run locally](#run-locally) · [Test the app](#test-the-app) · [CI workflow](.github/workflows/ci.yml) · [Team](#team)
 
-    Doordash but for Grab and go on Umass campus 
+## My contributions
 
+I’m Alex Murdock. I worked on deployment, automated testing and code review.
 
-## Tech Stack
-    - **Backend:** FastAPI, Uvicorn
-    - **Frontend:** Vite
-    - **Database:** PostgresSQL 
-    - **Containers:** Docker, Docker Compose
-    - **Reverse Proxy:** Nginx 
+- **Local development.** I configured [Docker Compose](docker-compose.yml) and [Nginx](nginx/dev.conf) so the Vue app and FastAPI service share a browser origin.
+- **Test isolation.** I wrote a [Bash runner](end2endTest/run-clone-db) that copies the local PostgreSQL database, points the API at the temporary copy and cleans it up when the run exits. Playwright runs registration and login against its own database.
+- **Continuous integration.** I set up [GitHub Actions](.github/workflows/ci.yml), wrote integration and browser tests, and reviewed teammates’ pull requests. The browser job waits for both the backend checks and frontend linting.
 
+## How a request moves through the app
 
-## File Structure 
-    
-## Authors
-    Team 3 of CS320 @ Umass Amherst Spring 2026: 
-    Manager: Dr. Perretta
-    Team:  Ayman Blanco, Alex Murdock, Colin Kirn, Grace Huang, Gruia Pascale, Isabelle Neves, Rama Bachimanchi, Samuel Parkin 
-
-
-## How to install
-    Make sure to have installed: 
-        -Docker
-        -Docker Compose 
-        -Python 3.14
-
-    One must create a '.env\ file in the project root. 
-
-    Eg. 
-        '''env
-        POSTGRES_USER=postgres
-        POSTGRES_PASSWORD=postgres
-        POSTGRES_DB=myapp
-        DATABASE_URL=postgresql://postgress:postgres@db:5432/myapp
-        VITE_API_URL=http://localhost:8000
-## How to Use
-    Once features have started to populate will add doccuentation, so it can be used//understood here. (Ideally they will never need to see this)
-
-    Backend (Start FastAPI + UVIcorn) no one should have to do this once docker is set up, but in case something breaks here's the command sequence to do, also running locally can be faster for rapid prototyping//debugging. 
-
-    ```CommandLine for backend
-    cd backend 
-    #create environment for the first time
-    python -m venv .venv
-    source .venv/bin/activate #mac/linux 
-    # .venv\Scripts\activate #windows
-    pip install pip-tools
-    pip-sync requirements.txt requirements-dev.txt
-
-    
-    #runing linter:
-
-        black --check .
-        isort --check-only .
-        pycodestyle .
-        pyright
-
-    #Running pytest 
-        docker run -d  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=postgres -p 9003:5432 postgres:16
-        DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:9003/postgres pytest -vv
-
-    Frontend (Vite)
-```Frontend 
-    cd frontend
-
-    npm ci
-
-    npm run dev -- --host 0.0.0.0 --port 5173
-
+```mermaid
+flowchart LR
+    Browser --> Nginx
+    Nginx -->|Pages| Vue["Vue 3 and Vite"]
+    Nginx -->|/api/| API["FastAPI"]
+    API --> DB[("PostgreSQL 16")]
 ```
 
-should be accessable at 
-http://localhost:5173
+For example, the browser requests `/api/health`. Nginx strips the `/api/` prefix and forwards `/health` to [FastAPI](backend/app/main.py). The [Vue router](frontend/src/main.ts) handles navigation between customer and delivery views.
 
-To view API docs: 
-http://localhost:8000/docs while the docker stack is running.
-# Running Dev Stack
+## Run locally
 
-    ```docker compose up --build backend #rebuilds one service entirely```
-    In the browser visit localhost:80 to visit the running site.
-    
-    docker Compose Commands(Most useful once everything is approved on PRs)
-    docker compose up --build # builds whole app 
-    docker compose up [WHICH THING YOU WANT RUNNING] # This will start just one container call can be made once to start multiple containers eg. 
-    "docker compose up backend db"
-    would start the backend and database containers respectively.
-    docker compose down #stops everything 
-    docker compose stop [thing] # stops the specifc container
-    docker compose restart [thing] #stops then starts container you want 
+> [!IMPORTANT]
+> Use an isolated, disposable database. The [development initializer](backend/app/init_db.py) drops and recreates the application tables when FastAPI starts, including after a restart or reload. The browser test runner restarts services too. Keep any data you need in a separate database.
 
-    Other Docker Commands that may be useful: 
-    docker ps #lists running containers
-    docker ps # all containers 
-    docker logs -f backend #follows logs 
-    docker exec -it backend bash #shell into container 
-    docker stop backend #stops container (backend used as example)
-    docker rm backend #removes container (backend used as example)
+Install Git and Docker with Compose. The containers provide Python, Node.js and PostgreSQL. Leave host ports 80 and 8000 available.
 
-    docker images # lists docker images
-    docker network ls #networks 
+```sh
+git clone https://github.com/MurdockMakes/minuteMeals.git
+cd minuteMeals
+```
+
+Create a file named `.env` next to `docker-compose.yml`. These example values are for a local development database. If you change the database user, password or name, update `DATABASE_URL` to match.
+
+```dotenv
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=local_meals
+POSTGRES_DB=myapp
+DATABASE_URL=postgresql+psycopg2://postgres:local_meals@db:5432/myapp
+VITE_API_URL=http://localhost:8000
+```
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+1. Check [API health](http://localhost/api/health). Once startup finishes, it should return `{"ok":true}`.
+2. Visit [the home page](http://localhost/) and try [registration](http://localhost/Register) with a test account.
+3. Open the [interactive API docs](http://localhost:8000/docs) to inspect the available routes.
+
+If the app is still starting, check `docker compose logs backend db`. Stop the stack with `docker compose down`. Compose keeps the named volume, but the API still resets its tables at startup.
+
+## Test the app
+
+| Layer | What it checks | Source |
+| --- | --- | --- |
+| Backend | API health and user profiles against PostgreSQL | [pytest suite](backend/tests) |
+| Frontend | Vue code style and lint rules | [Package scripts](frontend/package.json) |
+| Browser | Homepage, registration, login and the customer landing page | [Playwright specifications](end2endTest/tests) |
+
+### Browser tests against a temporary database
+
+Use a development checkout with the local database initialized. The runner needs Bash, curl, Docker Compose, Node.js and npm. It temporarily restarts the local app services, so finish any manual testing first.
+
+```sh
+cd end2endTest
+npm ci
+npm test
+```
+
+For an existing disposable stack, `npm run test:plain` runs Playwright against `http://127.0.0.1` without making a database copy. Install Chromium first with `npx playwright install chromium` if necessary. These tests write data to whichever database the running API uses.
+
+### Backend and frontend checks
+
+The [CI workflow](.github/workflows/ci.yml) has the complete setup, including Python 3.14, a PostgreSQL test instance, formatting checks, Pyright and pytest. To run the frontend checks from the repository root with Node.js and npm installed, use the following commands.
+
+```sh
+cd frontend
+npm ci
+npm run lint
+```
+
+## Team
+
+UMass Amherst COMPSCI 320, Team 3, spring 2026. Course manager Dr. Perretta.
+
+Ayman Blanco, Alex Murdock, Colin Kirn, Grace Huang, Gruia Pascale, Isabelle Neves, Rama Bachimanchi and Samuel Parkin.
