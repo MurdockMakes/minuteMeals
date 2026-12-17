@@ -70,6 +70,11 @@ jobs:
           cp .env.test .env
           docker compose up -d --build
           for i in {1..60}; do
+            if [ -n "$(docker compose ps --all --status exited -q backend frontend nginx)" ]; then
+              echo "A service exited during startup" >&2
+              docker compose ps --all
+              exit 1
+            fi
             if curl -fsS --max-time 3 http://127.0.0.1/api/health >/dev/null &&
                curl -fsS --max-time 3 http://127.0.0.1/ >/dev/null; then
               echo "API and frontend are ready"
