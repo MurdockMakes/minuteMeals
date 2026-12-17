@@ -56,7 +56,8 @@ jobs:
         run: npm run lint
 
   end2endTest:
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 needs the Chromium dependencies shipped for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     needs: [backend, frontend]
     env:
       COMPOSE_FILE: "docker-compose.yml:docker-compose.test.yml"
